@@ -12,21 +12,16 @@ public class DatabaseRecord implements Recorder {
 
     private final Connection connection;
     private final PreparedStatement preparedStatement;
-    private int counter = 0;
 
-    public DatabaseRecord(Connection connection, PreparedStatement preparedStatement) throws SQLException {
+    public DatabaseRecord(Connection connection) throws SQLException {
         this.connection = connection;
         createTableIfNotExists();
         this.preparedStatement = connection.prepareStatement("INSERT INTO movies (title, year, duration) VALUES (?, ?, ?)");
     }
 
-    private void createTableIfNotExists() throws SQLException {
-        connection.createStatement().execute("CREATE TABLE IF NOT EXISTS movies (title TEXT, year INTEGER, duration INTEGER)");
-    }
-
     @Override
     public void record(Stream<Movie> movies) {
-        try{
+        try {
             movies.forEach(this::record);
             flushBatch();
         } catch (SQLException e) {
@@ -34,16 +29,11 @@ public class DatabaseRecord implements Recorder {
         }
     }
 
-    private void flushBatch() throws SQLException {
-        preparedStatement.executeBatch();
-        connection.commit();;
-    }
-
     private void record(Movie movie) {
-        try{
+        try {
             insert(movie);
-            flushbatchIfRequired();
-        } catch (Exception e) {
+            flushBatchIfRequired();
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
@@ -55,8 +45,17 @@ public class DatabaseRecord implements Recorder {
         preparedStatement.addBatch();
     }
 
-    private void flushbatchIfRequired() throws SQLException {
-        if(++counter % 1000 == 0) {preparedStatement.executeBatch();
-        }
+    private void flushBatch() throws SQLException {
+        preparedStatement.executeBatch();
+        connection.commit();
+    }
+
+    private int counter = 0;
+    private void flushBatchIfRequired() throws SQLException {
+        if (++counter % 10000 == 0) preparedStatement.executeBatch();
+    }
+
+    private void createTableIfNotExists() throws SQLException {
+        connection.createStatement().execute("CREATE TABLE IF NOT EXISTS movies (title TEXT, year INTEGER, duration INTEGER)");
     }
 }

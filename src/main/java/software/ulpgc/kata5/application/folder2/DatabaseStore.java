@@ -27,7 +27,7 @@ public class DatabaseStore implements Store {
     }
 
     private ResultSet resultSet() throws SQLException {
-        return connection.createStatement().executeQuery("SELECT * FROM movie");
+        return connection.createStatement().executeQuery("SELECT * FROM movies");
     }
 
     private void close(ResultSet resultSet)  {
@@ -40,7 +40,7 @@ public class DatabaseStore implements Store {
 
     private Movie nextMovieIn(ResultSet resultSet) {
         try{
-            return resultSet().next() ? readMovieFrom(resultSet) : null;
+            return resultSet.next() ? readMovieFrom(resultSet) : null;
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
